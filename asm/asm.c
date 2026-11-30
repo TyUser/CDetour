@@ -1,4 +1,35 @@
 // SPDX-License-Identifier: GPL-3.0-only
+#if defined(_WIN64)
+#error "64-bit target not supported (need i386)"
+#endif
+
+#if defined(__x86_64__)
+#error "64-bit target not supported (need i386)"
+#endif
+
+#if defined(__amd64__)
+#error "64-bit target not supported (need i386)"
+#endif
+
+#if defined(_M_X64)
+#error "64-bit target not supported (need i386)"
+#endif
+
+#if defined(__aarch64__)
+#error "64-bit ARM target not supported (need i386)"
+#endif
+
+#if defined(_M_ARM64)
+#error "64-bit ARM target not supported (need i386)"
+#endif
+
+#if defined(__i386__)
+#elif defined(__i386)
+#elif defined(_M_IX86)
+#else
+#error "need i386 target (clang -m32)"
+#endif
+
 #include "asm.h"
 
 #include <stdio.h>

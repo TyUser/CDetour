@@ -1,4 +1,23 @@
 // SPDX-License-Identifier: GPL-3.0-only
+#if defined(_M_IX86)
+#error "32-bit x86 target not supported (need x64)"
+#endif
+
+#if defined(__i386__)
+#error "32-bit x86 target not supported (need x64)"
+#endif
+
+#if defined(__i386)
+#error "32-bit x86 target not supported (need x64)"
+#endif
+
+#if defined(__x86_64__)
+#elif defined(__amd64__)
+#elif defined(_M_X64)
+#else
+#error "need x64 target (gcc/clang -m64, or MSVC x64)"
+#endif
+
 #include "asm.h"
 
 #include <stdio.h>
