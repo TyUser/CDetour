@@ -33,7 +33,11 @@
 #include "asm.h"
 
 #include <stdio.h>
+
+#ifndef NDEBUG
 #include <stdlib.h>
+#endif
+
 #include <string.h>
 #include <stdint.h>
 
@@ -41,6 +45,8 @@
 #define IA32_MOV_REG_IMM 0xB8
 #define HX_THUNK_MAX_DELTA 0x10000000
 #endif
+
+#define MAX_INSTRUCTION_LENGTH 15
 
 void check_thunks(unsigned char *dest, unsigned char *pc)
 {
@@ -54,8 +60,8 @@ void check_thunks(unsigned char *dest, unsigned char *pc)
 	int64_t oldRel;
 
 	memcpy(&calloffset, writeaddr, sizeof(calloffset));
-	calladdr = dest + calloffset;
-	oldRel = (int64_t)calloffset + (int64_t)(dest - pc);
+	calladdr = (unsigned char *)((uintptr_t)dest + (uintptr_t)(int32_t)calloffset);
+	oldRel = (int64_t)calloffset + (int64_t)(int32_t)((uintptr_t)dest - (uintptr_t)pc);
 
 	if (oldRel < -HX_THUNK_MAX_DELTA || oldRel > HX_THUNK_MAX_DELTA)
 	{
@@ -109,6 +115,8 @@ int copy_bytes(unsigned char *func, unsigned char *dest, int required_len)
 		unsigned char modRM = 0xFF;
 		unsigned char sib = 0;
 		int sibPresent = 0;
+
+		int instr_start = bytecount;
 
 		while (*func == 0xF0 ||
 			   *func == 0xF2 ||
@@ -563,7 +571,7 @@ int copy_bytes(unsigned char *func, unsigned char *dest, int required_len)
 						}
 						else
 						{
-							int32_t fixed = (int32_t)rel8 + (int32_t)(func - dest);
+							int32_t fixed = (int32_t)rel8 + (int32_t)((uintptr_t)func - (uintptr_t)dest);
 
 							if (fixed < -128 || fixed > 127)
 							{
@@ -646,7 +654,7 @@ int copy_bytes(unsigned char *func, unsigned char *dest, int required_len)
 							int32_t oldRel;
 							int32_t newRel;
 							memcpy(&oldRel, func, sizeof(oldRel));
-							newRel = (int32_t)((func + oldRel) - dest);
+							newRel = (int32_t)((uintptr_t)(func + oldRel) - (uintptr_t)dest);
 							memcpy(dest, &newRel, sizeof(newRel));
 
 							if (opcode == 0xE8)
@@ -660,7 +668,7 @@ int copy_bytes(unsigned char *func, unsigned char *dest, int required_len)
 							int32_t newRel32;
 							int16_t newRel;
 							memcpy(&oldRel, func, sizeof(oldRel));
-							newRel32 = (int32_t)((func + oldRel) - dest);
+							newRel32 = (int32_t)((uintptr_t)(func + oldRel) - (uintptr_t)dest);
 
 							if (newRel32 < INT16_MIN || newRel32 > INT16_MAX)
 							{
@@ -714,7 +722,8 @@ int copy_bytes(unsigned char *func, unsigned char *dest, int required_len)
 						int32_t oldRel;
 						int32_t newRel;
 						memcpy(&oldRel, func, sizeof(oldRel));
-						newRel = (int32_t)((func + oldRel) - dest);
+
+						newRel = (int32_t)((uintptr_t)(func + oldRel) - (uintptr_t)dest);
 						memcpy(dest, &newRel, sizeof(newRel));
 					}
 					else
@@ -723,7 +732,7 @@ int copy_bytes(unsigned char *func, unsigned char *dest, int required_len)
 						int32_t newRel32;
 						int16_t newRel;
 						memcpy(&oldRel, func, sizeof(oldRel));
-						newRel32 = (int32_t)((func + oldRel) - dest);
+						newRel32 = (int32_t)((uintptr_t)(func + oldRel) - (uintptr_t)dest);
 
 						if (newRel32 < INT16_MIN || newRel32 > INT16_MAX)
 						{
@@ -740,6 +749,11 @@ int copy_bytes(unsigned char *func, unsigned char *dest, int required_len)
 				func += operandSize;
 				bytecount += operandSize;
 			}
+		}
+
+		if (bytecount - instr_start > MAX_INSTRUCTION_LENGTH)
+		{
+			return -1;
 		}
 	}
 
@@ -834,39 +848,3 @@ void *eval_jump(void *src)
 
 	return addr;
 }
-
-/*
-from ms detours package
-static bool detour_is_imported(PBYTE pbCode, PBYTE pbAddress)
-{
-	MEMORY_BASIC_INFORMATION mbi;
-	VirtualQuery((PVOID)pbCode, &mbi, sizeof(mbi));
-	__try {
-		PIMAGE_DOS_HEADER pDosHeader = (PIMAGE_DOS_HEADER)mbi.AllocationBase;
-		if (pDosHeader->e_magic != IMAGE_DOS_SIGNATURE) {
-			return false;
-		}
-
-		PIMAGE_NT_HEADERS pNtHeader = (PIMAGE_NT_HEADERS)((PBYTE)pDosHeader +
-														  pDosHeader->e_lfanew);
-		if (pNtHeader->Signature != IMAGE_NT_SIGNATURE) {
-			return false;
-		}
-
-		if (pbAddress >= ((PBYTE)pDosHeader +
-						  pNtHeader->OptionalHeader
-						  .DataDirectory[IMAGE_DIRECTORY_ENTRY_IAT].VirtualAddress) &&
-			pbAddress < ((PBYTE)pDosHeader +
-						 pNtHeader->OptionalHeader
-						 .DataDirectory[IMAGE_DIRECTORY_ENTRY_IAT].VirtualAddress +
-						 pNtHeader->OptionalHeader
-						 .DataDirectory[IMAGE_DIRECTORY_ENTRY_IAT].Size)) {
-			return true;
-		}
-		return false;
-	}
-	__except(EXCEPTION_EXECUTE_HANDLER) {
-		return false;
-	}
-}
-*/

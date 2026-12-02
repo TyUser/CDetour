@@ -21,9 +21,11 @@
 #include "asm.h"
 
 #include <stdio.h>
-#include <stdlib.h>
+// #include <stdlib.h> // abort, malloc, qsort
 #include <string.h>
 #include <stdint.h>
+
+#define MAX_INSTRUCTION_LENGTH 15
 
 void check_thunks(unsigned char *dest, unsigned char *pc)
 {
@@ -52,6 +54,8 @@ int copy_bytes(unsigned char *func, unsigned char *dest, int required_len)
 		int ripRel = 0;
 		unsigned char *ripPatch = NULL;
 		int32_t ripOldRel = 0;
+
+		int instr_start = bytecount;
 
 		while (*func == 0xF0 ||
 			   *func == 0xF2 ||
@@ -484,7 +488,7 @@ int copy_bytes(unsigned char *func, unsigned char *dest, int required_len)
 						}
 						else
 						{
-							int64_t fixed = (int64_t)rel8 + (int64_t)(func - dest);
+							int64_t fixed = (int64_t)rel8 + (int64_t)((uintptr_t)func - (uintptr_t)dest);
 
 							if (fixed < -128 || fixed > 127)
 							{
@@ -544,7 +548,8 @@ int copy_bytes(unsigned char *func, unsigned char *dest, int required_len)
 					int32_t rel32;
 					int64_t newRel;
 					memcpy(&oldRel, func, sizeof(oldRel));
-					newRel = (int64_t)((func + oldRel) - dest);
+
+					newRel = (int64_t)((uintptr_t)(func + oldRel) - (uintptr_t)dest);
 
 					if (newRel < INT32_MIN || newRel > INT32_MAX)
 					{
@@ -614,7 +619,7 @@ int copy_bytes(unsigned char *func, unsigned char *dest, int required_len)
 					int32_t rel32;
 					int64_t newRel;
 					memcpy(&oldRel, func, sizeof(oldRel));
-					newRel = (int64_t)((func + oldRel) - dest);
+					newRel = (int64_t)((uintptr_t)(func + oldRel) - (uintptr_t)dest);
 
 					if (newRel < INT32_MIN || newRel > INT32_MAX)
 					{
@@ -633,7 +638,7 @@ int copy_bytes(unsigned char *func, unsigned char *dest, int required_len)
 
 		if (ripRel && dest)
 		{
-			int64_t newRel = (int64_t)ripOldRel + (int64_t)(func - dest);
+			int64_t newRel = (int64_t)ripOldRel + (int64_t)((uintptr_t)func - (uintptr_t)dest);
 			int32_t rel32;
 
 			if (newRel < INT32_MIN || newRel > INT32_MAX)
@@ -643,6 +648,11 @@ int copy_bytes(unsigned char *func, unsigned char *dest, int required_len)
 
 			rel32 = (int32_t)newRel;
 			memcpy(ripPatch, &rel32, sizeof(rel32));
+		}
+
+		if (bytecount - instr_start > MAX_INSTRUCTION_LENGTH)
+		{
+			return -1;
 		}
 	}
 
@@ -750,39 +760,3 @@ void *eval_jump(void *src)
 
 	return addr;
 }
-
-/*
-from ms detours package
-static bool detour_is_imported(PBYTE pbCode, PBYTE pbAddress)
-{
-	MEMORY_BASIC_INFORMATION mbi;
-	VirtualQuery((PVOID)pbCode, &mbi, sizeof(mbi));
-	__try {
-		PIMAGE_DOS_HEADER pDosHeader = (PIMAGE_DOS_HEADER)mbi.AllocationBase;
-		if (pDosHeader->e_magic != IMAGE_DOS_SIGNATURE) {
-			return false;
-		}
-
-		PIMAGE_NT_HEADERS pNtHeader = (PIMAGE_NT_HEADERS)((PBYTE)pDosHeader +
-														  pDosHeader->e_lfanew);
-		if (pNtHeader->Signature != IMAGE_NT_SIGNATURE) {
-			return false;
-		}
-
-		if (pbAddress >= ((PBYTE)pDosHeader +
-						  pNtHeader->OptionalHeader
-						  .DataDirectory[IMAGE_DIRECTORY_ENTRY_IAT].VirtualAddress) &&
-			pbAddress < ((PBYTE)pDosHeader +
-						 pNtHeader->OptionalHeader
-						 .DataDirectory[IMAGE_DIRECTORY_ENTRY_IAT].VirtualAddress +
-						 pNtHeader->OptionalHeader
-						 .DataDirectory[IMAGE_DIRECTORY_ENTRY_IAT].Size)) {
-			return true;
-		}
-		return false;
-	}
-	__except(EXCEPTION_EXECUTE_HANDLER) {
-		return false;
-	}
-}
-*/
