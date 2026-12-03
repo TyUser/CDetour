@@ -488,7 +488,7 @@ int copy_bytes(unsigned char *func, unsigned char *dest, int required_len)
 						}
 						else
 						{
-							int64_t fixed = (int64_t)rel8 + (int64_t)((uintptr_t)func - (uintptr_t)dest);
+							int64_t fixed = (int64_t)rel8 + ((int64_t)(uintptr_t)func - (int64_t)(uintptr_t)dest);
 
 							if (fixed < -128 || fixed > 127)
 							{
@@ -548,8 +548,7 @@ int copy_bytes(unsigned char *func, unsigned char *dest, int required_len)
 					int32_t rel32;
 					int64_t newRel;
 					memcpy(&oldRel, func, sizeof(oldRel));
-
-					newRel = (int64_t)((uintptr_t)(func + oldRel) - (uintptr_t)dest);
+					newRel = (int64_t)((int64_t)(uintptr_t)(func + oldRel) - (int64_t)(uintptr_t)dest);
 
 					if (newRel < INT32_MIN || newRel > INT32_MAX)
 					{
@@ -619,7 +618,8 @@ int copy_bytes(unsigned char *func, unsigned char *dest, int required_len)
 					int32_t rel32;
 					int64_t newRel;
 					memcpy(&oldRel, func, sizeof(oldRel));
-					newRel = (int64_t)((uintptr_t)(func + oldRel) - (uintptr_t)dest);
+
+					newRel = (int64_t)((int64_t)(uintptr_t)(func + oldRel) - (int64_t)(uintptr_t)dest);
 
 					if (newRel < INT32_MIN || newRel > INT32_MAX)
 					{
@@ -638,7 +638,7 @@ int copy_bytes(unsigned char *func, unsigned char *dest, int required_len)
 
 		if (ripRel && dest)
 		{
-			int64_t newRel = (int64_t)ripOldRel + (int64_t)((uintptr_t)func - (uintptr_t)dest);
+			int64_t newRel = (int64_t)ripOldRel + ((int64_t)(uintptr_t)func - (int64_t)(uintptr_t)dest);
 			int32_t rel32;
 
 			if (newRel < INT32_MIN || newRel > INT32_MAX)
