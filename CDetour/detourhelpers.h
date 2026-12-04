@@ -150,11 +150,7 @@ inline void DoGatePatch(unsigned char *target, void *callback)
 
 #else
 
-	SetMemPatchable(target, 6);
-
-	target[0] = 0xFF; /* JMP */
-	target[1] = 0x25; /* MEM32 */
-	*(uint32_t *)(&target[2]) = (uint32_t)(uintptr_t)callback;
+	PatchRelJump32(target, callback);
 #endif
 }
 

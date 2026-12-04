@@ -142,26 +142,24 @@ static size_t GetGatePatchSize(void *detour_address, void *detour_callback)
 #else
 	(void)detour_address;
 	(void)detour_callback;
-	return 6;
+	return 5;
 #endif
 }
 
 bool CDetour::CreateDetour()
 {
-	if (signame && !gameconf->GetMemSig(signame, &detour_address))
+	if (signame)
 	{
-		g_pSM->LogError(myself, "Could not locate %s - Disabling detour", signame);
-		return false;
-	}
-	else if (!detour_address)
-	{
-		g_pSM->LogError(myself, "Invalid detour address passed - Disabling detour to prevent crashes");
-		return false;
+		if (!gameconf->GetMemSig(signame, &detour_address) || !detour_address)
+		{
+			g_pSM->LogError(myself, "Could not locate %s - Disabling detour", signame);
+			return false;
+		}
 	}
 
 	if (!detour_address)
 	{
-		g_pSM->LogError(myself, "Sigscan for %s failed - Disabling detour to prevent crashes", signame);
+		g_pSM->LogError(myself, "Invalid detour address passed - Disabling detour to prevent crashes");
 		return false;
 	}
 
@@ -177,6 +175,16 @@ bool CDetour::CreateDetour()
 		g_pSM->LogError(myself,
 						"copy_bytes failed for %s (code %d) - Disabling detour",
 						signame ? signame : "direct address", len);
+		return false;
+	}
+
+	if (len < (int)gateSize)
+	{
+		g_pSM->LogError(myself,
+						"Not enough bytes to hook %s (%d copied, %d needed) - "
+						"Disabling detour to prevent crashes",
+						signame ? signame : "direct address",
+						len, (int)gateSize);
 		return false;
 	}
 
