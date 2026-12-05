@@ -781,6 +781,7 @@ int inject_jmp(void *src, void *dest)
 	rel = (int32_t)delta;
 	*(unsigned char *)dst_src = OP_JMP;
 	memcpy(dst_src + 1, &rel, sizeof(rel));
+
 	return 0;
 }
 
@@ -838,13 +839,6 @@ void *eval_jump(void *src)
 
 		return addr;
 	}
-
-	/*
-	//32bit offset
-	else if (addr[0] == OP_JMP) {
-		addr = &addr[OP_JMP_SIZE] + *(int*)&addr[1];
-	}
-	*/
 
 	return addr;
 }

@@ -26,8 +26,7 @@
  * exceptions, found in LICENSE.txt (as of this writing, version JULY-31-2007),
  * or <http://www.sourcemod.net/license.php>.
  *
- * detours.cpp — адаптация для SourceMod 1.9 - 1.13 (один исходник на
- * все версии) на модифицированном asm-модуле (asm_v2).
+ * Adaptation for SourceMod 1.9–1.13 (a single source for all versions), works together with a modified asm module.
  */
 
 #include "detours.h"
@@ -137,6 +136,7 @@ static size_t GetGatePatchSize(void *detour_address, void *detour_callback)
 #else
 	(void)detour_address;
 	(void)detour_callback;
+
 	return 5;
 #endif
 }
@@ -205,7 +205,6 @@ bool CDetour::CreateDetour()
 	}
 
 	size_t CodeSize = detour_restore.bytes + OP_JMP_ABS_SIZE;
-
 	detour_trampoline = spengine->AllocatePageMemory(CodeSize);
 
 	if (!detour_trampoline)
@@ -215,7 +214,6 @@ bool CDetour::CreateDetour()
 	}
 
 	spengine->SetReadWrite(detour_trampoline);
-
 	unsigned char *out = (unsigned char *)detour_trampoline;
 
 	if (copy_bytes((unsigned char *)detour_address, out, (int)required) != len)
@@ -235,7 +233,6 @@ bool CDetour::CreateDetour()
 	}
 
 	spengine->SetReadExecute(detour_trampoline);
-
 	*trampoline = detour_trampoline;
 
 	return true;

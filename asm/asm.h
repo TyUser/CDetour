@@ -2,13 +2,6 @@
 #ifndef __ASM_H__
 #define __ASM_H__
 
-/*
- * asm.h — единый заголовок asm-модулей для перехвата функций:
- *   - i386 (asm.c):   адаптация public/asm/asm.c из SourceMod 1.9 под
- *					 серверные бинарники L4D2 (engine.so / server.so);
- *   - x86-64 (asm_x64.c): порт того же API на 64-битный режим.
- */
-
 #if defined(ASM_I386)
 #define HX_ASM_I386 1
 #elif defined(__x86_64__) || defined(_M_X64)

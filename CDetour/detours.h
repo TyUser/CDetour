@@ -26,8 +26,7 @@
  * exceptions, found in LICENSE.txt (as of this writing, version JULY-31-2007),
  * or <http://www.sourcemod.net/license.php>.
  *
- * detours.h — адаптация для SourceMod 1.9 - 1.13 (один исходник на все
- * версии), работает вместе с модифицированным asm-модулем (asm_v2).
+ * Adaptation for SourceMod 1.9–1.13 (a single source for all versions), works together with a modified asm module.
  */
 
 #ifndef _INCLUDE_SOURCEMOD_DETOURS_H_
@@ -205,7 +204,6 @@ public:
 	 */
 	void EnableDetour();
 	void DisableDetour();
-
 	void Destroy();
 
 	friend class CDetourManager;

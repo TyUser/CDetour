@@ -21,7 +21,6 @@
 #include "asm.h"
 
 #include <stdio.h>
-// #include <stdlib.h> // abort, malloc, qsort
 #include <string.h>
 #include <stdint.h>
 
@@ -680,6 +679,7 @@ int inject_jmp(void *src, void *dest)
 	rel = (int32_t)delta;
 	*(unsigned char *)dst_src = OP_JMP;
 	memcpy(dst_src + 1, &rel, sizeof(rel));
+
 	return 0;
 }
 
