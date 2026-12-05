@@ -80,7 +80,6 @@ CDetour *CDetourManager::CreateDetour(void *callbackfunction, void **trampoline,
 
 CDetour::CDetour(void *callbackfunction, void **trampoline, const char *signame)
 {
-	enabled = false;
 	detoured = false;
 	detour_address = NULL;
 	detour_trampoline = NULL;
@@ -93,7 +92,6 @@ CDetour::CDetour(void *callbackfunction, void **trampoline, const char *signame)
 
 CDetour::CDetour(void *callbackfunction, void **trampoline, void *pAddress)
 {
-	enabled = false;
 	detoured = false;
 	detour_address = pAddress;
 	detour_trampoline = NULL;
@@ -106,18 +104,16 @@ CDetour::CDetour(void *callbackfunction, void **trampoline, void *pAddress)
 
 bool CDetour::Init(ISourcePawnEngine *spengine, IGameConfig *gameconf)
 {
+	if (!spengine)
+	{
+		g_pSM->LogError(myself, "detour: spengine null");
+		return false;
+	}
+
 	this->spengine = spengine;
 	this->gameconf = gameconf;
 
-	if (!CreateDetour())
-	{
-		enabled = false;
-		return enabled;
-	}
-
-	enabled = true;
-
-	return enabled;
+	return CreateDetour();
 }
 
 void CDetour::Destroy()
@@ -128,7 +124,7 @@ void CDetour::Destroy()
 
 bool CDetour::IsEnabled()
 {
-	return enabled;
+	return detoured;
 }
 
 static size_t GetGatePatchSize(void *detour_address, void *detour_callback)
@@ -148,18 +144,36 @@ static size_t GetGatePatchSize(void *detour_address, void *detour_callback)
 
 bool CDetour::CreateDetour()
 {
+	if (!detour_callback)
+	{
+		g_pSM->LogError(myself, "detour: callback null");
+		return false;
+	}
+
+	if (!trampoline)
+	{
+		g_pSM->LogError(myself, "detour: trampoline null");
+		return false;
+	}
+
 	if (signame)
 	{
+		if (!gameconf)
+		{
+			g_pSM->LogError(myself, "detour: gameconf null");
+			return false;
+		}
+
 		if (!gameconf->GetMemSig(signame, &detour_address) || !detour_address)
 		{
-			g_pSM->LogError(myself, "Could not locate %s - Disabling detour", signame);
+			g_pSM->LogError(myself, "sig %s not found", signame);
 			return false;
 		}
 	}
 
 	if (!detour_address)
 	{
-		g_pSM->LogError(myself, "Invalid detour address passed - Disabling detour to prevent crashes");
+		g_pSM->LogError(myself, "detour: address null");
 		return false;
 	}
 
@@ -172,19 +186,15 @@ bool CDetour::CreateDetour()
 
 	if (len <= 0)
 	{
-		g_pSM->LogError(myself,
-						"copy_bytes failed for %s (code %d) - Disabling detour",
-						signame ? signame : "direct address", len);
+		g_pSM->LogError(myself, "copy_bytes fail %s: %d",
+						signame ? signame : "direct", len);
 		return false;
 	}
 
 	if (len < (int)gateSize)
 	{
-		g_pSM->LogError(myself,
-						"Not enough bytes to hook %s (%d copied, %d needed) - "
-						"Disabling detour to prevent crashes",
-						signame ? signame : "direct address",
-						len, (int)gateSize);
+		g_pSM->LogError(myself, "short %s: %d<%d",
+						signame ? signame : "direct", len, (int)gateSize);
 		return false;
 	}
 
@@ -201,7 +211,7 @@ bool CDetour::CreateDetour()
 
 	if (!detour_trampoline)
 	{
-		g_pSM->LogError(myself, "AllocatePageMemory failed - Disabling detour to prevent crashes");
+		g_pSM->LogError(myself, "detour: alloc fail");
 		return false;
 	}
 
@@ -213,7 +223,7 @@ bool CDetour::CreateDetour()
 	{
 		spengine->FreePageMemory(detour_trampoline);
 		detour_trampoline = NULL;
-		g_pSM->LogError(myself, "copy_bytes mismatch - Disabling detour to prevent crashes");
+		g_pSM->LogError(myself, "detour: copy mismatch");
 		return false;
 	}
 

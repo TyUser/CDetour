@@ -157,7 +157,6 @@ inline void DoGatePatch(unsigned char *target, void *callback)
 inline void ApplyPatch(void *address, int offset, const patch_t *patch, patch_t *restore)
 {
 	unsigned char *addr = (unsigned char *)address + offset;
-
 	SetMemPatchable(addr, patch->bytes);
 
 	if (restore)

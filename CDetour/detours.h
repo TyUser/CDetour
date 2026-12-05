@@ -221,7 +221,6 @@ private:
 	bool CreateDetour();
 	void DeleteDetour();
 
-	bool enabled;
 	bool detoured;
 
 	patch_t detour_restore;
