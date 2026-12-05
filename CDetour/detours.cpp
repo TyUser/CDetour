@@ -118,7 +118,6 @@ bool CDetour::Init(ISourcePawnEngine *spengine, IGameConfig *gameconf)
 
 void CDetour::Destroy()
 {
-	DeleteDetour();
 	delete this;
 }
 

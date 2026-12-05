@@ -214,9 +214,17 @@ protected:
 	CDetour(void *callbackfunction, void **trampoline, const char *signame);
 	CDetour(void *callbackfunction, void **trampoline, void *pAddress);
 
+	~CDetour()
+	{
+		DeleteDetour();
+	}
+
 	bool Init(ISourcePawnEngine *spengine, IGameConfig *gameconf);
 
 private:
+	CDetour(const CDetour &) = delete;
+	CDetour &operator=(const CDetour &) = delete;
+
 	/* These create/delete the allocated memory */
 	bool CreateDetour();
 	void DeleteDetour();
